@@ -1,0 +1,1 @@
+gemini --resume 517d9f59-a61b-48c6-9cf6-d2dc483bd313
