@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import ThemeToggle from './ThemeToggle';
+import StockSearch from './StockSearch';
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -27,11 +28,14 @@ export default function Navbar() {
 
       {/* Desktop Links */}
       <div className="nav-links desktop-only">
-        <Link href="#" className="nav-link">Markets</Link>
-        <Link href="#" className="nav-link">Filings</Link>
+        <Link href="/markets" className="nav-link">Markets</Link>
+        <Link href="/filings" className="nav-link">Filings</Link>
+        <Link href="/pipeline" className="nav-link">VLM Pipeline</Link>
         <Link href="#" className="nav-link">AI Query</Link>
-        <Link href="#" className="nav-link">Watchlist</Link>
       </div>
+
+      {/* Global Stock Search */}
+      <StockSearch />
 
       <div className="nav-actions">
         <ThemeToggle />
@@ -49,10 +53,10 @@ export default function Navbar() {
       {/* Mobile Menu Overlay */}
       <div className={`mobile-menu-overlay ${isMenuOpen ? 'open' : ''}`}>
         <div className="mobile-nav-links">
-          <Link href="#" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Markets</Link>
-          <Link href="#" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Filings</Link>
+          <Link href="/markets" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Markets</Link>
+          <Link href="/filings" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Filings</Link>
+          <Link href="/pipeline" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>VLM Pipeline</Link>
           <Link href="#" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>AI Query</Link>
-          <Link href="#" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Watchlist</Link>
           <Link href="/register" className="btn-3d btn-gradient" onClick={() => setIsMenuOpen(false)} style={{ marginTop: '2rem' }}>
             Try for Free
           </Link>
