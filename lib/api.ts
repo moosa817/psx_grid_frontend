@@ -1,9 +1,9 @@
 const getApiBaseUrl = () => {
   if (typeof window !== 'undefined') {
-    // On the client side, dynamically connect to the same host but port 8000
-    return `http://${window.location.hostname}:8000/api/v1`;
+    // Relative path for client side to go through the Next.js rewrite proxy
+    return '/api/v1';
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
+  return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8002/api/v1';
 };
 
 const API_BASE_URL = getApiBaseUrl();
@@ -197,6 +197,32 @@ export const api = {
 
   getIndexWeights: (code: string) => {
     return request<KSE100WeightsResponse>(`/indices/${code.toLowerCase()}/weights`);
+  },
+
+  queryAI: (question: string, ticker?: string) => {
+    const url = `${API_BASE_URL}/ai/query`;
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ question, ticker }),
+    }).then(async res => {
+      if (!res.ok) {
+        // Try to extract the detail message from the JSON error response
+        let errorDetail = res.statusText;
+        try {
+          const errorBody = await res.json();
+          if (errorBody.detail) {
+            errorDetail = errorBody.detail;
+          }
+        } catch {
+          // If we can't parse JSON, use status text
+        }
+        throw new Error(errorDetail);
+      }
+      return res.json() as Promise<{ answer: string; sources: string[]; llm_available: boolean }>;
+    });
   },
 };
 

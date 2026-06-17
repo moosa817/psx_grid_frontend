@@ -31,7 +31,8 @@ export default function Navbar() {
         <Link href="/markets" className="nav-link">Markets</Link>
         <Link href="/filings" className="nav-link">Filings</Link>
         <Link href="/pipeline" className="nav-link">VLM Pipeline</Link>
-        <Link href="#" className="nav-link">AI Query</Link>
+        <Link href="/playground" className="nav-link">Playground</Link>
+        <Link href="/ai-query" className="nav-link">AI Query</Link>
       </div>
 
       {/* Global Stock Search */}
@@ -56,7 +57,8 @@ export default function Navbar() {
           <Link href="/markets" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Markets</Link>
           <Link href="/filings" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Filings</Link>
           <Link href="/pipeline" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>VLM Pipeline</Link>
-          <Link href="#" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>AI Query</Link>
+          <Link href="/playground" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Playground</Link>
+          <Link href="/ai-query" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>AI Query</Link>
           <Link href="/register" className="btn-3d btn-gradient" onClick={() => setIsMenuOpen(false)} style={{ marginTop: '2rem' }}>
             Try for Free
           </Link>
