@@ -1,10 +1,13 @@
 const getApiBaseUrl = () => {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL;
+  }
   if (typeof window !== 'undefined') {
     // Bypasses the 30-second Next.js rewrite proxy timeout by connecting directly to backend port 8002
     const host = window.location.hostname;
     return `http://${host}:8002/api/v1`;
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8002/api/v1';
+  return 'http://127.0.0.1:8002/api/v1';
 };
 
 export const API_BASE_URL = getApiBaseUrl();
