@@ -29,8 +29,7 @@ export default function Navbar() {
       {/* Desktop Links */}
       <div className="nav-links desktop-only">
         <Link href="/markets" className="nav-link">Markets</Link>
-        <Link href="/filings" className="nav-link">Filings</Link>
-        <Link href="/pipeline" className="nav-link">VLM Pipeline</Link>
+        <Link href="/screener" className="nav-link">Screener</Link>
         <Link href="/playground" className="nav-link">Playground</Link>
         <Link href="/ai-query" className="nav-link">AI Query</Link>
       </div>
@@ -55,8 +54,7 @@ export default function Navbar() {
       <div className={`mobile-menu-overlay ${isMenuOpen ? 'open' : ''}`}>
         <div className="mobile-nav-links">
           <Link href="/markets" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Markets</Link>
-          <Link href="/filings" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Filings</Link>
-          <Link href="/pipeline" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>VLM Pipeline</Link>
+          <Link href="/screener" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Screener</Link>
           <Link href="/playground" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>Playground</Link>
           <Link href="/ai-query" className="mobile-nav-link" onClick={() => setIsMenuOpen(false)}>AI Query</Link>
           <Link href="/register" className="btn-3d btn-gradient" onClick={() => setIsMenuOpen(false)} style={{ marginTop: '2rem' }}>

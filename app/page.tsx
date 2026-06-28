@@ -3,8 +3,35 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { api, IndexDetail, IndexDailyData, KSE100WeightsResponse } from '@/lib/api';
-import { ArrowUpRight, ArrowDownRight, Activity } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Activity, Download } from 'lucide-react';
 import Kse100SectorChart from '@/components/Kse100SectorChart';
+
+const downloadCSV = (data: Array<any>, filename: string) => {
+  if (data.length === 0) return;
+  const headers = Object.keys(data[0]);
+  const csvContent = [
+    headers.join(','),
+    ...data.map(row => 
+      headers.map(fieldName => {
+        const val = row[fieldName];
+        if (typeof val === 'string' && val.includes(',')) {
+          return `"${val.replace(/"/g, '""')}"`;
+        }
+        return val !== null && val !== undefined ? val : '';
+      }).join(',')
+    )
+  ].join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
 
 export default function Home() {
   const [indices, setIndices] = useState<IndexDetail[]>([]);
@@ -351,6 +378,7 @@ export default function Home() {
                       })}
                     </div>
 
+
                     {/* Value */}
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.8rem' }}>
                       <h3 style={{ fontSize: '2.5rem', fontWeight: 900, color: 'var(--text-main)', fontFamily: 'monospace', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
@@ -566,7 +594,37 @@ export default function Home() {
                       </>
                     )}
                   </div>
-                  <span>Date: {displayDate || ''}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginLeft: 'auto' }}>
+                    <span>Date: {displayDate || ''}</span>
+                    <button
+                      onClick={() => {
+                        const csvRows = kse100History.map(h => ({
+                          Date: new Date(h.trading_date).toLocaleDateString('en-US'),
+                          Open: h.open_value ?? '',
+                          High: h.high_value ?? '',
+                          Low: h.low_value ?? '',
+                          Close: h.close_value ?? '',
+                          Volume: h.volume ?? ''
+                        }));
+                        downloadCSV(csvRows, `${selectedWeightsIndex}_History.csv`);
+                      }}
+                      className="btn-3d"
+                      style={{
+                        padding: '6px 12px',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        margin: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.4rem',
+                        border: '1px solid var(--border-color)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.02)'
+                      }}
+                    >
+                      <Download size={12} />
+                      Export History CSV
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

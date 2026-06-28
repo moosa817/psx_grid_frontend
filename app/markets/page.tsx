@@ -174,9 +174,6 @@ export default function MarketsPage() {
                   <Activity style={{ color: 'var(--primary-neon)' }} size={20} />
                   <h2 style={{ fontSize: '1.25rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>VLM File Extraction Pipeline</h2>
                 </div>
-                <Link href="/pipeline" style={{ fontSize: '0.85rem', color: 'var(--primary-neon)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                  Detail Status <ArrowUpRight size={14} />
-                </Link>
               </div>
 
               {/* Progress Bar */}

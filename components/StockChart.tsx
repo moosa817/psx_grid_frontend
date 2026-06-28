@@ -72,41 +72,16 @@ export default function StockChart({ prices, ohlc, symbol }: StockChartProps) {
   const svgRef = useRef<SVGSVGElement>(null);
 
   // Download combined OHLC + Volume data as CSV
+  // Download combined OHLC + Volume data as CSV
   const downloadCSV = () => {
-    const mergedMap = new Map<string, { 
-      price?: number; 
-      volume?: number; 
-      open?: number; 
-      high?: number; 
-      low?: number; 
-      close?: number;
-      adjusted_close?: number;
-    }>();
-    
-    prices.forEach(p => {
-      mergedMap.set(p.trading_date, { price: p.price, volume: p.volume });
-    });
-    
-    ohlc.forEach(o => {
-      const existing = mergedMap.get(o.trading_date) || {};
-      mergedMap.set(o.trading_date, {
-        ...existing,
-        open: o.open_price,
-        high: o.high_price,
-        low: o.low_price,
-        close: o.close_price,
-        adjusted_close: o.adjusted_price ?? o.close_price
-      });
-    });
-    
-    const sortedDates = Array.from(mergedMap.keys()).sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+    // Sort chronologically ascending
+    const sortedOhlc = [...ohlc].sort((a, b) => new Date(a.trading_date).getTime() - new Date(b.trading_date).getTime());
     
     let csvContent = "Date,Open,High,Low,Close,Volume,Adjusted_Close\n";
-    sortedDates.forEach(date => {
-      const val = mergedMap.get(date)!;
-      const rawClose = val.close ?? val.price ?? '';
-      const adjClose = val.adjusted_close ?? val.price ?? '';
-      csvContent += `${date},${val.open ?? ''},${val.high ?? ''},${val.low ?? ''},${rawClose},${val.volume ?? ''},${adjClose}\n`;
+    sortedOhlc.forEach(o => {
+      const rawClose = o.close_price ?? '';
+      const adjClose = o.adjusted_price ?? o.close_price ?? '';
+      csvContent += `${o.trading_date},${o.open_price ?? ''},${o.high_price ?? ''},${o.low_price ?? ''},${rawClose},${o.volume ?? ''},${adjClose}\n`;
     });
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -120,51 +95,26 @@ export default function StockChart({ prices, ohlc, symbol }: StockChartProps) {
     document.body.removeChild(link);
   };
 
-  // 1. Merge prices (daily market data with volume) and ohlc (long historical close/open/high/low)
+  // 1. Map ohlc (long historical close/open/high/low) directly as our data source
   const mergedData = useMemo(() => {
-    const map = new Map<string, { trading_date: string; price: number; volume: number; open?: number; high?: number; low?: number; close?: number }>();
-    
-    // Add all OHLC historical data (close_price will be our primary price source)
-    ohlc.forEach(o => {
+    // Sort chronologically ascending
+    const sorted = [...ohlc].sort((a, b) => new Date(a.trading_date).getTime() - new Date(b.trading_date).getTime());
+    return sorted.map(o => {
       const adjPrice = o.adjusted_price ?? o.close_price ?? 0;
       const factor = (o.close_price && o.close_price > 0 && o.adjusted_price)
         ? (o.adjusted_price / o.close_price)
         : 1.0;
-      map.set(o.trading_date, {
+      return {
         trading_date: o.trading_date,
         price: adjPrice,
-        volume: 0,
+        volume: o.volume ?? 0,
         open: o.open_price ? o.open_price * factor : undefined,
         high: o.high_price ? o.high_price * factor : undefined,
         low: o.low_price ? o.low_price * factor : undefined,
         close: adjPrice
-      });
+      };
     });
-
-    // Add or merge daily_market_data (contains volume and latest prices)
-    prices.forEach(p => {
-      const existing = map.get(p.trading_date);
-      if (existing) {
-        existing.volume = p.volume ?? 0;
-        if (!existing.price && p.price) {
-          existing.price = p.price;
-        }
-      } else {
-        map.set(p.trading_date, {
-          trading_date: p.trading_date,
-          price: p.price ?? 0,
-          volume: p.volume ?? 0,
-          open: p.price,
-          high: p.price,
-          low: p.price,
-          close: p.price
-        });
-      }
-    });
-
-    // Sort chronologically ascending
-    return Array.from(map.values()).sort((a, b) => new Date(a.trading_date).getTime() - new Date(b.trading_date).getTime());
-  }, [prices, ohlc]);
+  }, [ohlc]);
 
   // 2. Filter merged data by selected Time Horizon
   const filteredData = useMemo(() => {

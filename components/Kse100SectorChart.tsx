@@ -3,7 +3,34 @@
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { KSE100WeightsResponse } from '@/lib/api';
-import { Building, TrendingUp, Info, ArrowLeft, ExternalLink } from 'lucide-react';
+import { Building, TrendingUp, Info, ArrowLeft, ExternalLink, Download } from 'lucide-react';
+
+const downloadCSV = (data: Array<any>, filename: string) => {
+  if (data.length === 0) return;
+  const headers = Object.keys(data[0]);
+  const csvContent = [
+    headers.join(','),
+    ...data.map(row => 
+      headers.map(fieldName => {
+        const val = row[fieldName];
+        if (typeof val === 'string' && val.includes(',')) {
+          return `"${val.replace(/"/g, '""')}"`;
+        }
+        return val !== null && val !== undefined ? val : '';
+      }).join(',')
+    )
+  ].join('\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
 
 interface Kse100SectorChartProps {
   data: KSE100WeightsResponse;
@@ -283,47 +310,165 @@ export default function Kse100SectorChart({ data, indexCode = 'KSE100' }: Kse100
         </h3>
 
         {drilledSector && (
-          <button
-            onClick={() => {
-              setDrilledSector(null);
-              setHoveredSector(null);
-              setSelectedSector(null);
-            }}
-            style={{
-              background: 'none',
-              border: '1px solid var(--primary-neon)',
-              borderRadius: '8px',
-              color: 'var(--primary-neon)',
-              padding: '4px 12px',
-              fontSize: '0.75rem',
-              fontWeight: 'bold',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              backgroundColor: 'rgba(0, 255, 65, 0.05)',
-              marginLeft: 'auto',
-              boxShadow: '0 0 10px rgba(0, 255, 65, 0.15)',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(0, 255, 65, 0.1)';
-              e.currentTarget.style.boxShadow = '0 0 15px rgba(0, 255, 65, 0.3)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(0, 255, 65, 0.05)';
-              e.currentTarget.style.boxShadow = '0 0 10px rgba(0, 255, 65, 0.15)';
-            }}
-          >
-            <ArrowLeft size={12} />
-            Back to Sectors
-          </button>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+            <button
+              onClick={() => {
+                const sectorCons = data.constituents.filter(c => {
+                  if (drilledSector === 'Others') {
+                    const top8Names = [...data.sectors].sort((a, b) => b.weight_pct - a.weight_pct).slice(0, 8).map(s => s.industry.trim().toLowerCase());
+                    return !top8Names.includes((c.industry || '').trim().toLowerCase());
+                  }
+                  return (c.industry || '').trim().toLowerCase() === drilledSector.trim().toLowerCase();
+                });
+                const csvRows = sectorCons.map(c => ({
+                  Symbol: c.symbol,
+                  CompanyName: c.company_name,
+                  Industry: c.industry,
+                  Price: c.price,
+                  WeightPct: c.weight_pct,
+                  FreeFloatMcap: c.ff_based_mcap
+                }));
+                downloadCSV(csvRows, `${indexCode}_${drilledSector}_Constituents.csv`);
+              }}
+              style={{
+                background: 'none',
+                border: '1px solid var(--border-color)',
+                borderRadius: '8px',
+                color: 'var(--text-main)',
+                padding: '4px 12px',
+                fontSize: '0.75rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.02)';
+              }}
+            >
+              <Download size={12} />
+              Export Sector CSV
+            </button>
+
+            <button
+              onClick={() => {
+                setDrilledSector(null);
+                setHoveredSector(null);
+                setSelectedSector(null);
+              }}
+              style={{
+                background: 'none',
+                border: '1px solid var(--primary-neon)',
+                borderRadius: '8px',
+                color: 'var(--primary-neon)',
+                padding: '4px 12px',
+                fontSize: '0.75rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                backgroundColor: 'rgba(0, 255, 65, 0.05)',
+                boxShadow: '0 0 10px rgba(0, 255, 65, 0.15)',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(0, 255, 65, 0.1)';
+                e.currentTarget.style.boxShadow = '0 0 15px rgba(0, 255, 65, 0.3)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(0, 255, 65, 0.05)';
+                e.currentTarget.style.boxShadow = '0 0 10px rgba(0, 255, 65, 0.15)';
+              }}
+            >
+              <ArrowLeft size={12} />
+              Back to Sectors
+            </button>
+          </div>
         )}
 
         {!drilledSector && (
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            <Info size={12} />
-            <span>Click slice to drill down</span>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+            <button
+              onClick={() => {
+                const csvRows = data.sectors.map(s => ({
+                  Industry: s.industry,
+                  WeightPct: s.weight_pct,
+                  FreeFloatMcap: s.ff_mcap
+                }));
+                downloadCSV(csvRows, `${indexCode}_Sector_Weights.csv`);
+              }}
+              style={{
+                background: 'none',
+                border: '1px solid var(--border-color)',
+                borderRadius: '8px',
+                color: 'var(--text-main)',
+                padding: '4px 12px',
+                fontSize: '0.75rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.05)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.02)';
+              }}
+            >
+              <Download size={12} />
+              Export Sectors CSV
+            </button>
+            <button
+              onClick={() => {
+                const csvRows = data.constituents.map(c => ({
+                  Symbol: c.symbol,
+                  CompanyName: c.company_name,
+                  Industry: c.industry,
+                  Price: c.price,
+                  WeightPct: c.weight_pct,
+                  FreeFloatMcap: c.ff_based_mcap
+                }));
+                downloadCSV(csvRows, `${indexCode}_All_Constituents.csv`);
+              }}
+              style={{
+                background: 'none',
+                border: '1px solid var(--primary-neon)',
+                borderRadius: '8px',
+                color: 'var(--primary-neon)',
+                padding: '4px 12px',
+                fontSize: '0.75rem',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                backgroundColor: 'rgba(0, 255, 65, 0.05)',
+                boxShadow: '0 0 10px rgba(0, 255, 65, 0.15)',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(0, 255, 65, 0.1)';
+                e.currentTarget.style.boxShadow = '0 0 15px rgba(0, 255, 65, 0.3)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(0, 255, 65, 0.05)';
+                e.currentTarget.style.boxShadow = '0 0 10px rgba(0, 255, 65, 0.15)';
+              }}
+            >
+              <Download size={12} />
+              Export All Constituents CSV
+            </button>
           </div>
         )}
       </div>

@@ -1,12 +1,13 @@
 const getApiBaseUrl = () => {
   if (typeof window !== 'undefined') {
-    // Relative path for client side to go through the Next.js rewrite proxy
-    return '/api/v1';
+    // Bypasses the 30-second Next.js rewrite proxy timeout by connecting directly to backend port 8002
+    const host = window.location.hostname;
+    return `http://${host}:8002/api/v1`;
   }
   return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8002/api/v1';
 };
 
-const API_BASE_URL = getApiBaseUrl();
+export const API_BASE_URL = getApiBaseUrl();
 
 export interface StockDetail {
   isin: string;
@@ -31,6 +32,9 @@ export interface StockDetail {
   ord_shares_mcap?: number;
   ff_based_mcap?: number;
   idx_wt_pct?: number;
+  eps?: number;
+  pe_ratio?: number;
+  pb_ratio?: number;
   has_name_changed?: boolean;
   previous_names?: string;
   previous_symbols?: string;
@@ -58,6 +62,16 @@ export interface StockOHLC {
   low_price?: number;
   close_price?: number;
   adjusted_price?: number;
+  volume?: number;
+}
+
+export interface StockSplit {
+  id: number;
+  isin: string;
+  split_date: string;
+  new_shares: number;
+  old_shares: number;
+  ratio_str?: string;
 }
 
 export interface PipelineStatus {
@@ -161,6 +175,10 @@ export const api = {
     return request<StockOHLC[]>(`/stocks/${symbol}/ohlc?limit=${limit}`);
   },
 
+  getStockSplits: (symbol: string) => {
+    return request<StockSplit[]>(`/stocks/${symbol}/splits`);
+  },
+
   getPipelineStatus: () => {
     return request<PipelineStatus>('/pipeline/status');
   },
@@ -221,10 +239,89 @@ export const api = {
         }
         throw new Error(errorDetail);
       }
-      return res.json() as Promise<{ answer: string; sources: string[]; llm_available: boolean }>;
+      return res.json() as Promise<{ answer: string; sources: AISource[]; llm_available: boolean }>;
     });
   },
+
+  generateCode: (prompt: string) => {
+    const url = `${API_BASE_URL}/ai/generate-code`;
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ prompt }),
+    }).then(async res => {
+      if (!res.ok) {
+        let errorDetail = res.statusText;
+        try {
+          const errorBody = await res.json();
+          if (errorBody.detail) {
+            errorDetail = errorBody.detail;
+          }
+        } catch {
+          // If we can't parse JSON, use status text
+        }
+        throw new Error(errorDetail);
+      }
+      return res.json() as Promise<{ code: string }>;
+    });
+  },
+
+  getFinancialExtractions: (symbol: string) => {
+    return request<FinancialExtraction[]>(`/stocks/${symbol.toUpperCase()}/financials`);
+  },
 };
+
+export interface AISource {
+  label: string;
+  file_name: string;
+  pdf_url: string | null;
+  page: number | null;
+}
+
+export interface FinancialExtraction {
+  id: number;
+  ticker: string;
+  period: string;
+  fiscal_year: number | null;
+  report_type: string | null;
+  is_consolidated: boolean;
+  markup_earned: number | null;
+  markup_expensed: number | null;
+  net_markup_income: number | null;
+  non_markup_income: number | null;
+  total_income: number | null;
+  operating_expenses: number | null;
+  profit_before_tax: number | null;
+  profit_after_tax: number | null;
+  eps_basic: number | null;
+  eps_diluted: number | null;
+  
+  revenue: number | null;
+  cost_of_sales: number | null;
+  gross_profit: number | null;
+  finance_cost: number | null;
+  operating_profit: number | null;
+  
+  total_assets: number | null;
+  total_liabilities: number | null;
+  total_deposits: number | null;
+  total_advances: number | null;
+  total_investments: number | null;
+  shareholders_equity: number | null;
+  
+  cash_flow_operating: number | null;
+  cash_flow_investing: number | null;
+  cash_flow_financing: number | null;
+  
+  source_file: string | null;
+  source_page: string | null;
+  source_page_cash_flow: string | null;
+  report_link: string | null;
+  extracted_at: string | null;
+  details?: Record<string, number | null> | null;
+}
 
 export interface KSE100SectorWeight {
   industry: string;
@@ -246,4 +343,5 @@ export interface KSE100WeightsResponse {
   sectors: KSE100SectorWeight[];
   constituents: KSE100Constituent[];
 }
+
 
